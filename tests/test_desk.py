@@ -160,6 +160,45 @@ class DeskTest(unittest.TestCase):
                         "--sharpe", "1.2", "--buyhold-sharpe", "0.8", "--trades", "150")
         self.assertEqual((code, out["verdict"]), (0, "ACCEPTED"))
 
+    def test_judge_rejects_impossible_inputs(self):
+        base = {
+            "--t-stat": "4.5",
+            "--trials": "10",
+            "--sharpe": "1.2",
+            "--buyhold-sharpe": "0.8",
+            "--trades": "150",
+        }
+        bad_cases = [
+            ("--trials", "0"),
+            ("--trials", "-5"),
+            ("--trades", "-1"),
+            ("--t-stat", "nan"),
+            ("--t-stat", "inf"),
+            ("--sharpe", "nan"),
+            ("--sharpe", "-inf"),
+            ("--buyhold-sharpe", "nan"),
+            ("--buyhold-sharpe", "inf"),
+        ]
+        for flag, value in bad_cases:
+            with self.subTest(flag=flag, value=value):
+                params = dict(base)
+                params[flag] = value
+                args = ["judge"]
+                for k, v in params.items():
+                    args.append(f"{k}={v}")
+                code, out = run(*args)
+                self.assertEqual(code, 2)
+                self.assertIn("error", out)
+                self.assertNotIn("verdict", out)
+
+        # Valid ACCEPTED and REJECTED verdicts stay unchanged.
+        code, out = run("judge", "--t-stat", "4.5", "--trials", "10",
+                        "--sharpe", "1.2", "--buyhold-sharpe", "0.8", "--trades", "150")
+        self.assertEqual((code, out["verdict"]), (0, "ACCEPTED"))
+        code, out = run("judge", "--t-stat", "1.5", "--trials", "10",
+                        "--sharpe", "0.5", "--buyhold-sharpe", "0.8", "--trades", "150")
+        self.assertEqual((code, out["verdict"]), (2, "REJECTED"))
+
     def test_pass_mark_is_monotonic_and_pinned_at_trial_counts(self):
         trial_counts = [0, 1, 5, 12, 50, 200]
         marks = [pass_mark(trials) for trials in trial_counts]

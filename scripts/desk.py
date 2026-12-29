@@ -393,6 +393,17 @@ def pass_mark(trials):
 
 
 def cmd_judge(args):
+    if args.trials < 1:
+        return emit({"error": f"trials must be >= 1, got {args.trials}"}, 2)
+    if args.trades < 0:
+        return emit({"error": f"trades must be >= 0, got {args.trades}"}, 2)
+    for name, value in (
+        ("t-stat", args.t_stat),
+        ("sharpe", args.sharpe),
+        ("buyhold-sharpe", args.buyhold_sharpe),
+    ):
+        if not math.isfinite(value):
+            return emit({"error": f"{name} must be finite, got {value}"}, 2)
     mark = pass_mark(args.trials)
     reasons = []
     if args.t_stat < mark:
